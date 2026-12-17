@@ -15,6 +15,11 @@ Revision history for Dancer
   default validate_session_id to avoid insecure or malformed session IDs
   being accepted or stored (GHSA-hq28-g3w4-vc44)
 
+- Fix path traversal in auto_page, which with auto_page enabled could
+  read and render any file the server could read, from outside the views
+  directory, under any template engine (CVE-2026-154970,
+  GHSA-v67g-hjqx-2qjw)
+
 1.3522    2026-01-26 22:27:39+00:00 Europe/London
 
 [ENHANCEMENTS]
