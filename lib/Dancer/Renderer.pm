@@ -4,6 +4,7 @@ package Dancer::Renderer;
 use strict;
 use warnings;
 use Carp;
+use File::Spec;
 use HTTP::Headers;
 use HTTP::Date qw( str2time time2str );
 use Dancer::Route;
@@ -161,6 +162,12 @@ sub render_autopage {
     # See if we find a matching view for this request, if so, render it
     my $viewpath = $path;
     $viewpath =~ s{^/}{};
+
+    # The view name must not lead out of the views directory: view() joins
+    # it onto views without collapsing a leading '..', so /../../etc/passwd
+    # would otherwise be read and rendered.
+    return unless _view_name_is_contained($viewpath);
+
     my $view = Dancer::engine('template')->view($viewpath) || '';
 
     if ($view && -f $view) {
@@ -181,6 +188,33 @@ sub render_autopage {
 
     return;
 }
+# Is $name a relative name that stays below wherever it is looked up, with
+# no path traversal (e.g. '..')?
+#
+# Refuses a NUL byte, an absolute name, one with a volume (Windows 'C:...')
+# and any '..' component. Components are split the way the platform splits
+# them, so backslash is a separator on Windows but an ordinary character
+# elsewhere, where '..\foo' is just an odd filename inside views.
+#
+# splitpath and splitdir only split - unlike canonpath, they never collapse
+# a '..' away before it can be seen. A bare '..' comes back as the file
+# part rather than a directory, so that is checked too.
+sub _view_name_is_contained {
+    my $name = shift;
+
+    return 0 if $name =~ /\0/;
+    return 0 if File::Spec->file_name_is_absolute($name);
+
+    my ( $volume, $dirs, $file ) = File::Spec->splitpath($name);
+
+    # A volume without a root (Windows 'C:foo') is not absolute, but it is
+    # not relative to views either.
+    return 0 if length $volume;
+    return 0 if grep { $_ eq '..' } File::Spec->splitdir($dirs), $file;
+
+    return 1;
+}
+
 sub _autopage_response {
     my $viewpath = shift;
     my $response = Dancer::Response->new;
