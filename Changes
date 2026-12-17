@@ -2,6 +2,29 @@ Revision history for Dancer
 
 {{$NEXT}}
 
+[SECURITY]
+- Serializer::YAML no longer lets a request body instantiate arbitrary
+  blessed objects via a !!perl/hash:Some::Class tag, or ask for a string
+  eval via !!perl/code. Both are now refused explicitly rather than left
+  to the loader's ambient defaults, for each supported engine: the
+  YAML:: namespace (YAML.pm) and the YAML::XS:: namespace (YAML::XS), plus
+  the UseCode flags either one ORs in. Minimum versions raised to YAML
+  1.30 and YAML::XS 0.81 (backported from Dancer2, GH #1838;
+  GHSA-grm3-cvrg-rr33)
+
+- Make session ID generation always use Crypt::URandom and harden the
+  default validate_session_id to avoid insecure or malformed session IDs
+  being accepted or stored (CVE-2026-5080, GHSA-hq28-g3w4-vc44). New
+  session IDs are 32-character base64url strings rather than long strings
+  of digits, so anything assuming numeric IDs (a custom session engine, or
+  a numeric database column) needs updating; existing sessions remain
+  valid. Adds a dependency on Crypt::URandom 0.36.
+
+- Fix path traversal in auto_page, which with auto_page enabled could
+  read and render any file the server could read, from outside the views
+  directory, under any template engine (CVE-2026-154970,
+  GHSA-v67g-hjqx-2qjw)
+
 [DOCUMENTATION]
 - Document Dancer::Serializer::Dumper as the bad idea it is. Deserializing
   with it evals the request body as Perl code, so setting
@@ -13,23 +36,8 @@ Revision history for Dancer
   deliberately does not - and will not - map text/x-data-dumper, since
   there the client would get to choose "run this as Perl".
 
-[SECURITY]
-- Serializer::YAML no longer lets a request body instantiate arbitrary
-  blessed objects via a !!perl/hash:Some::Class tag, or ask for a string
-  eval via !!perl/code. Both are now refused explicitly rather than left
-  to the loader's ambient defaults, for each supported engine: the
-  YAML:: namespace (YAML.pm) and the YAML::XS:: namespace (YAML::XS), plus
-  the UseCode flags either one ORs in. Minimum versions raised to YAML
-  1.30 and YAML::XS 0.81 (backported from Dancer2, GH #1838)
-
-- Make session ID generation always use Crypt::URandom and harden the
-  default validate_session_id to avoid insecure or malformed session IDs
-  being accepted or stored (GHSA-hq28-g3w4-vc44)
-
-- Fix path traversal in auto_page, which with auto_page enabled could
-  read and render any file the server could read, from outside the views
-  directory, under any template engine (CVE-2026-154970,
-  GHSA-v67g-hjqx-2qjw)
+- SECURITY.md: security reports now go to
+  dancer-security@lists.perldancer.org
 
 1.3522    2026-01-26 22:27:39+00:00 Europe/London
 
