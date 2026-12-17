@@ -2,6 +2,8 @@ Revision history for Dancer
 
 {{$NEXT}}
 
+1.3523    2026-12-17 17:27:06+00:00 Europe/London
+
 [SECURITY]
 - Serializer::YAML no longer lets a request body instantiate arbitrary
   blessed objects via a !!perl/hash:Some::Class tag, or ask for a string
